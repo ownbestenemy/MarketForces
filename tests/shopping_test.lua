@@ -78,6 +78,7 @@ recipe(400, "Copper Chain Belt", 2851, { slot(2840, 6), slot(3000, 1) })
 recipe(401, "Copper Bar", 2840, { slot(2770, 1) })
 ProfessionsFrame = CreateFrame("Frame", "ProfessionsFrame")
 ProfessionsFrame.CraftingPage = { SchematicForm = { Init = function() end } }
+H.itemNames[2568] = nil -- the vest's item data hasn't loaded yet
 H.fire("TRADE_SKILL_SHOW")
 H.advance(1)
 local frame = MarketForcesRazzleFrame
@@ -90,6 +91,15 @@ check(Broker.minimized and frame.mini.shown and not frame.pages.Craft.shown and 
     and not frame.speech.shown, "opens as the small bar first")
 check(H.plain(frame.miniText.text) == "Click me for costs and profit, boss.", "small bar line (got "
     .. tostring(frame.miniText.text) .. ")")
+check(Broker.miniWaitingFor[2568], "the bar waits for the vest's data")
+-- It loads (vendor price 10s): the bar names the best earner.
+H.vendorPrices = H.vendorPrices or {}
+H.itemNames[2568], H.vendorPrices[2568] = "Brown Linen Vest", 1000
+H.fire("GET_ITEM_INFO_RECEIVED", 2568)
+H.advance(1)
+check(H.plain(frame.miniText.text) == "Best earner: Brown Linen Vest, +6s 50c a craft. Click me for the numbers.",
+    "bar updates when the data arrives (got " .. tostring(H.plain(frame.miniText.text)) .. ")")
+H.vendorPrices[2568] = nil
 frame.mini:Click()
 check(not Broker.minimized and not frame.mini.shown and frame.pages.Craft.shown and frame.tabs[1].shown
     and frame.speech.shown and Broker.tab == "Craft", "clicking the bar opens the Craft tab")

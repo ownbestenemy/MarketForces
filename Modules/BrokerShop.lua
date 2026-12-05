@@ -100,7 +100,14 @@ function Broker:MiniSays()
             needs.shortCount, needs.shortCount == 1 and "thing" or "things")
     end
     local crafting = MF.Crafting
-    local best = crafting and crafting:IsEnabled() and crafting:Evaluations(self.craftProfession)[1]
+    local list = crafting and crafting:IsEnabled() and crafting:Evaluations(self.craftProfession) or {}
+    -- Outputs whose item data is still loading have no profit yet: when one
+    -- arrives, GET_ITEM_INFO_RECEIVED says this line again.
+    self.miniWaitingFor = {}
+    for _, e in ipairs(list) do
+        if e.loading and e.recipe.o then self.miniWaitingFor[e.recipe.o] = true end
+    end
+    local best = list[1]
     if best and best.profit and best.profit > 0 then
         return "Best earner: " .. (best.recipe.n or "?") .. ", " .. crafting.ProfitText(best.profit)
             .. " a craft. Click me for the numbers."

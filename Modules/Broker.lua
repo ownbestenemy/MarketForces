@@ -829,7 +829,8 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
     local bag = self.tab == "Sell" and self.sellWaitingFor and self.sellWaitingFor[itemID]
     local craft = self.tab == "Craft" and self.craftWaitingFor and self.craftWaitingFor[itemID]
     local list = self.tab == "List" and self.listWaitingFor and self.listWaitingFor[itemID]
-    if not (deal or pick or bag or craft or list) then return end
+    local mini = self.minimized and self.miniWaitingFor and self.miniWaitingFor[itemID]
+    if not (deal or pick or bag or craft or list or mini) then return end
     if self.namesPending or not (self.frame and self.frame:IsShown()) then return end
     self.namesPending = true
     C_Timer.After(0.2, function()
@@ -840,6 +841,7 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
             if Broker.tab == "Sell" and Broker.RefreshSell then Broker:RefreshSell() end
             if Broker.tab == "Craft" and Broker.RefreshCraft then Broker:RefreshCraft() end
             if Broker.tab == "List" and Broker.RefreshList then Broker:RefreshList() end
+            Broker:RefreshMini()
         end
     end)
 end
