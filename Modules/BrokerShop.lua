@@ -217,7 +217,7 @@ function Broker:BuildCraftListButtons(f, detail)
     end
     local function change(delta)
         local s = shopping()
-        local recipeID = Broker.craftRecipe
+        local recipeID = Broker.craftShown -- only the recipe the breakdown shows
         if not (s and recipeID) then return end
         if delta > 0 then s:Add(recipeID, delta) else s:Remove(recipeID, -delta) end
     end
@@ -237,7 +237,7 @@ function Broker:RefreshCraftListButtons()
     local f = self.frame
     if not (f and f.craftListLabel) then return end
     local s = shopping()
-    local recipeID = self.craftRecipe
+    local recipeID = self.craftShown
     local on = s and recipeID and MF.Crafting and MF.Crafting.db.char.recipes[recipeID]
     f.craftListLabel:SetText(on and ("On your list: " .. s:Crafts(recipeID)) or (GREY .. "Pick a recipe to shop for|r"))
     for _, b in ipairs({ f.craftListMinus, f.craftListPlus, f.craftListPlus5 }) do

@@ -104,6 +104,21 @@ frame.craftListMinus:Click()
 frame.craftListMinus:Click()
 check(Shopping:Crafts(100) == 2, "back to two")
 
+-- Another profession's window: the vest isn't shown, so the buttons can't add it.
+local tailoring = H.recipes
+H.profession, H.recipes = "Mining", {}
+recipe(500, "Smelt Copper", 2840, { slot(2770, 1) })
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+H.profession, H.recipes = "Tailoring", tailoring
+check(Broker.craftProfession == "Mining" and Broker.craftRecipe == 100, "showing Mining, vest still picked")
+check(Broker.craftShown == nil and not frame.craftListPlus.enabled and not frame.craftListPlus5.enabled,
+    "buttons off while the picked recipe is filtered out")
+frame.craftListPlus:Click()
+check(Shopping:Crafts(100) == 2, "a hidden recipe can't be added")
+Broker.craftProfession = "Tailoring"
+Broker:RefreshCraft()
+
 H.slash("shop add Copper Chain Belt")
 check(Shopping:Crafts(400) == 1, "/mf shop add")
 H.slash("shop add nonsense 3")

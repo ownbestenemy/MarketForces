@@ -322,6 +322,8 @@ function Broker:RefreshCraft()
 
     -- Breakdown of the picked recipe.
     for _, row in ipairs(f.craftPartRows) do row.itemID = nil end
+    -- The recipe the breakdown shows: nil when the pick is filtered out.
+    self.craftShown = selected and selected.recipeID or nil
     if self.RefreshCraftListButtons then self:RefreshCraftListButtons() end
     if not selected then
         f.craftName:SetText(GREY .. "Pick a recipe|r")
