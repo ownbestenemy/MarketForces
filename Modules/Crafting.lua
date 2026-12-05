@@ -24,7 +24,7 @@
 --   char.recipes[recipeID] = { n = recipe name, p = profession, o = output
 --       itemID, mn/mx = units made per craft (min/max), r = { itemID,
 --       count, itemID, count, ... } reagents per craft }
---   global.vendor[itemID] = { price, units it buys, time seen }
+--   global.vendor[itemID] = { price, units it buys, time seen, vendor's name }
 local _, MF = ...
 
 local Util = MF.Util
@@ -216,15 +216,27 @@ function Crafting:LearnMerchant()
     local count = 0
     local slots = GetMerchantNumItems and GetMerchantNumItems() or 0
     local vendor = self.db.global.vendor
+    local npc = UnitName and UnitName("npc")
     for i = 1, slots do
         local itemID, price, units = self.ReadMerchantItem(i)
         if itemID then
-            vendor[itemID] = { price, units, time() }
+            vendor[itemID] = { price, units, time(), npc }
             count = count + 1
         end
     end
     if count > 0 then self:SendMessage("MF_VENDOR_PRICES_UPDATED", count) end
     return count
+end
+
+-- The open merchant's items as a set { [itemID] = true }.
+function Crafting.MerchantItems()
+    local set = {}
+    local slots = GetMerchantNumItems and GetMerchantNumItems() or 0
+    for i = 1, slots do
+        local itemID = Crafting.ReadMerchantItem(i)
+        if itemID then set[itemID] = true end
+    end
+    return set
 end
 
 function Crafting:MERCHANT_SHOW() self:LearnMerchant() end
@@ -253,6 +265,7 @@ local function auctionPrice(itemID)
     end
     return nil
 end
+Crafting.AuctionPrice = auctionPrice
 
 -- One unit of a reagent at its cheapest: price, source ("AH", "vendor" or
 -- an outside label), or nil when Razzle knows no price.

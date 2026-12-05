@@ -13,6 +13,7 @@ the Core files and `Core\Core.lua`.
 | Outside | Built | Optional prices from TSM or Auctionator, read in game, for items Razzle hasn't scanned |
 | Flip | Built | Flip advice: which cheap listings to buy, the relist price and the profit after the cut |
 | Crafting | Built | Your known recipes (read from the profession window) and vendor prices (read from merchants): what each craft costs and what it brings |
+| Shopping | Built | Shopping list for crafting: reagents you're short (bags and bank) and where to get each: vendor, AH, make it, or farm it |
 | Broker | Built | Razzle, the goblin broker of Razzle's Dazzles: the window, greetings and advice, built on the modules above |
 
 Scan uses `C_AuctionHouse.ReplicateItems()`, the client's full "get all"
@@ -220,3 +221,16 @@ the craft's cost up. Razzle's **Craft** tab lists recipes by profit with a
 per-reagent breakdown (when a vendor sells a reagent cheaper, it shows the
 all-AH total beside the AH + vendor total and what the vendor saves), and tooltips of items you can make get a "Crafting
 cost" line (`/mf crafttip`). Razzle never crafts, buys or sells for you.
+
+Shopping keeps a per-character list of crafts you want. For each reagent it
+takes off what your bags and bank hold (`C_Item.GetItemCount` with bank)
+and picks where to get the rest: a vendor you've visited that charges no
+more than the AH (named), the AH, a recipe you know, or the wild. Gathered
+materials (trade goods: cloth, leather, metal & stone, meat, herb,
+elemental, by `GetItemInfoInstant` class) always get "or farm it" too.
+Razzle docks beside the profession window (`ProfessionsFrame`, else
+`TradeSkillFrame`) on the Craft tab and follows its selected recipe by
+hooking `SchematicForm.Init`; the Craft tab's -1/+1/+5 buttons edit the
+list. At a vendor that sells something still short, and at the auction house
+when something short is listed, Razzle opens on the **List** tab
+(`/mf shoppopup`). Nothing is ever bought for you.

@@ -64,8 +64,8 @@ History.db.global.records = {
 }
 
 local frame = MarketForcesRazzleFrame
-check(#frame.tabs == 4 and frame.tabs[3].text == "Sell" and frame.tabs[4].text == "Craft",
-    "four tabs: Bargains, Flips, Sell, Craft")
+check(#frame.tabs == 5 and frame.tabs[3].text == "Sell" and frame.tabs[4].text == "Craft"
+    and frame.tabs[5].text == "List", "five tabs: Bargains, Flips, Sell, Craft, List")
 frame.tabs[3]:Click()
 check(Broker.tab == "Sell" and frame.pages.Sell.shown and not frame.pages.Bargains.shown, "Sell tab opens")
 

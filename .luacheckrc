@@ -63,6 +63,7 @@ read_globals = {
     "GetMerchantItemInfo",
     "GetMerchantItemID",
     "GetMerchantItemLink",
+    "GetItemInfoInstant",
 }
 
 files["tests/"] = {
@@ -76,5 +77,6 @@ files["tests/"] = {
         "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT",
         "AUCTION_DURATION_ONE", "AUCTION_DURATION_TWO", "AUCTION_DURATION_THREE",
         "C_TradeSkillUI", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID",
+        "MerchantFrame", "ProfessionsFrame", "BuyMerchantItem",
     },
 }

@@ -16,6 +16,7 @@ local tests = {
     "tests/selltab_test.lua",
     "tests/pick_test.lua",
     "tests/crafting_test.lua",
+    "tests/shopping_test.lua",
 }
 local lua = arg and arg[-1] or "lua5.1"
 local failed = 0
