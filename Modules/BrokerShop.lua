@@ -16,6 +16,9 @@
 --                      marks what's sold here.
 --   Auction house      when something short is on the AH, Razzle opens on
 --                      the List tab.
+-- Beside a vendor or the profession window Razzle opens as a small bar
+-- first (one line: what this vendor sells from your list, or your best
+-- earner); click it to open the full window. /mf startsmall turns that off.
 -- /mf shoppopup turns the vendor and AH pop-ups off; /mf craftdock the
 -- profession window dock.
 --
@@ -74,6 +77,42 @@ function Broker.ListSays(needs, where)
         line = line .. " No one's selling " .. Broker.ItemName(farm.itemID) .. ", so get out there and farm, baby!"
     end
     return line
+end
+
+-- The small bar's line beside a vendor or the profession window, or nil.
+function Broker:MiniSays()
+    local s = shopping()
+    local needs = s and s:Needs()
+    if self.dockedTo == "merchant" and needs then
+        local here, count = self:MerchantSet(), 0
+        for _, item in ipairs(needs.items) do
+            if item.short > 0 and here and here[item.itemID] then count = count + 1 end
+        end
+        if count > 0 then
+            return string.format("This vendor sells %d %s on your list, boss. Click me.", count,
+                count == 1 and "thing" or "things")
+        end
+        return "Nothing on your list here, boss. Click me if you need me."
+    end
+    if self.dockedTo ~= "craft" then return nil end
+    if needs and needs.shortCount > 0 then
+        return string.format("You're short %d %s for your list. Click me for where to get them.",
+            needs.shortCount, needs.shortCount == 1 and "thing" or "things")
+    end
+    local crafting = MF.Crafting
+    local list = crafting and crafting:IsEnabled() and crafting:Evaluations(self.craftProfession) or {}
+    -- Outputs whose item data is still loading have no profit yet: when one
+    -- arrives, GET_ITEM_INFO_RECEIVED says this line again.
+    self.miniWaitingFor = {}
+    for _, e in ipairs(list) do
+        if e.loading and e.recipe.o then self.miniWaitingFor[e.recipe.o] = true end
+    end
+    local best = list[1]
+    if best and best.profit and best.profit > 0 then
+        return "Best earner: " .. (best.recipe.n or "?") .. ", " .. crafting.ProfitText(best.profit)
+            .. " a craft. Click me for the numbers."
+    end
+    return "Click me for costs and profit, boss."
 end
 
 -- Frames -----------------------------------------------------------------------------
@@ -330,6 +369,7 @@ function Broker:MF_SHOPPING_UPDATED()
     if not (self.frame and self.frame:IsShown()) then return end
     if self.tab == "List" then self:RefreshList() end
     if self.tab == "Craft" then self:RefreshCraftListButtons() end
+    self:RefreshMini()
 end
 
 function Broker:RegisterShopEvents()

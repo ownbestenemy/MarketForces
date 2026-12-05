@@ -19,7 +19,8 @@ which crafts make money. Razzle docks beside your profession window, and
 his **List** tab keeps a shopping list: add crafts, and he lists the
 reagents you're short (bags and bank counted) and where to get each one
 (vendor, AH, make it, or get out there and farm, baby), popping up at
-vendors that sell something on it and at the auction house.
+vendors that sell something on it and at the auction house. Beside a vendor
+or your profession window he starts as a small bar; click it to open him.
 
 ## Design: Razzle's Dazzles
 
@@ -90,6 +91,7 @@ game with `/dump select(4, GetBuildInfo())` and update `## Interface:` in
 | `/mf shop clear` | Empty the shopping list |
 | `/mf shoppopup` | Toggle the list popping up at vendors and the auction house |
 | `/mf craftdock` | Toggle Razzle opening beside your profession window |
+| `/mf startsmall` | Toggle Razzle opening as a small bar (click to open) beside vendors and profession windows |
 | `/mf crafttip` | Turn the crafting cost line on tooltips on or off |
 | `/mf dock` | Toggle Razzle opening beside the auction house |
 | `/mf status` | When this auction house was last scanned, and when the next scan is allowed |
