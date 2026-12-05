@@ -221,8 +221,11 @@ function Broker:BuildCraftListButtons(f, detail)
         if not (s and recipeID) then return end
         if delta > 0 then s:Add(recipeID, delta) else s:Remove(recipeID, -delta) end
     end
-    f.craftListLabel = Broker.NewText(detail, "GameFontNormalSmall", 150)
+    -- One row inside the column: label 116 + 3 buttons (116) on the left,
+    -- "Shopping list" (100) against the column's right edge.
+    f.craftListLabel = Broker.NewText(detail, "GameFontNormalSmall", 116)
     f.craftListLabel:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 2, 46)
+    if f.craftListLabel.SetWordWrap then f.craftListLabel:SetWordWrap(false) end
     f.craftListMinus = button("-1", 36, function() change(-1) end)
     f.craftListMinus:SetPoint("LEFT", f.craftListLabel, "RIGHT", 4, 0)
     f.craftListPlus = button("+1", 36, function() change(1) end)
@@ -230,7 +233,7 @@ function Broker:BuildCraftListButtons(f, detail)
     f.craftListPlus5 = button("+5", 36, function() change(5) end)
     f.craftListPlus5:SetPoint("LEFT", f.craftListPlus, "RIGHT", 2, 0)
     f.craftListShow = button("Shopping list", 100, function() Broker:ShowTab("List") end)
-    f.craftListShow:SetPoint("LEFT", f.craftListPlus5, "RIGHT", 6, 0)
+    f.craftListShow:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", 0, 44)
 end
 
 function Broker:RefreshCraftListButtons()
