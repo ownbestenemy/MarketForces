@@ -212,6 +212,11 @@ H.recipes[100] = { info = nil, schematic = vestData.schematic }
 H.fire("TRADE_SKILL_LIST_UPDATE")
 H.advance(1)
 check(Crafting.db.char.recipes[100], "vest kept while its info loads")
+H.recipes[100] = { info = vestData.info, schematic = { outputItemID = 2568, quantityMin = 1, quantityMax = 1,
+    reagentSlotSchematics = { slot(2589, 3), { required = true, reagents = {}, quantityRequired = 1 } } } }
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+check(#Crafting.db.char.recipes[100].r == 4, "a half-loaded vest doesn't replace the whole one")
 H.recipes[100] = vestData
 
 -- Unlearned recipes drop out of that profession only.

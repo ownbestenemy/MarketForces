@@ -119,9 +119,13 @@ function Crafting.ReadRecipe(recipeID, profession)
         local required = slot.required
         if required == nil then required = basic ~= nil and slot.reagentType == basic end
         local first = slot.reagents and slot.reagents[1]
-        if required and first and first.itemID then
+        if required then
+            -- A required slot that hasn't loaded would understate the cost:
+            -- wait for the whole recipe rather than save part of it.
+            local count = tonumber(slot.quantityRequired)
+            if not (first and first.itemID and count and count > 0) then return nil, "unavailable" end
             reagents[#reagents + 1] = first.itemID
-            reagents[#reagents + 1] = slot.quantityRequired or 1
+            reagents[#reagents + 1] = count
         end
     end
     if #reagents == 0 then return nil, "unavailable" end
