@@ -261,9 +261,12 @@ function Broker:RefreshCraft()
         f.craftNext:Hide()
     end
     local first = (page - 1) * rows
+    -- Every output still loading counts, not just this page's: its value
+    -- decides where it sorts, so its arrival can reorder the page.
     local selected
     for _, e in ipairs(list) do
         if e.recipeID == self.craftRecipe then selected = e end
+        if e.loading then self.craftWaitingFor[e.recipe.o] = true end
     end
     for i, line in ipairs(f.craftLines) do
         local e = list[first + i]

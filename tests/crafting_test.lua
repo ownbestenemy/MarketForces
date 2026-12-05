@@ -156,6 +156,15 @@ H.vendorPrices[7777] = 500
 gloves = Crafting:Evaluate(108)
 check(not gloves.loading and gloves.value == 500 and gloves.how == "vendor",
     "once loaded, its vendor price beats the AH's 95c")
+-- Off the visible page, a loading output is still waited for on the Craft tab.
+H.itemNames[7777], H.vendorPrices[7777] = nil, nil
+Broker.craftPage = 99
+if Broker.RefreshCraft and Broker.frame then
+    Broker:RefreshCraft()
+    check(Broker.craftWaitingFor[7777], "loading output tracked even off the page")
+end
+H.itemNames[7777], H.vendorPrices[7777] = "Mystery Gloves", 500
+Broker.craftPage = 1
 H.recipes[108] = nil
 H.fire("TRADE_SKILL_LIST_UPDATE")
 H.advance(1)
