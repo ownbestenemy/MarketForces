@@ -137,7 +137,18 @@ C_Item = {
         if not name and not sell then return nil end
         local icon = H.itemIcons and H.itemIcons[itemID] or 0
         local stack = H.stackSizes and H.stackSizes[itemID] or 1
-        return name, nil, 1, 1, 1, "", "", stack, "", icon, sell or 0
+        local bind = H.bindTypes and H.bindTypes[itemID] or 0
+        return name, nil, 1, 1, 1, "", "", stack, "", icon, sell or 0, 0, 0, bind
+    end,
+    -- Units in your bags, from H.bags.
+    GetItemCount = function(itemID)
+        local n = 0
+        for _, slots in pairs(H.bags) do
+            for _, info in ipairs(slots) do
+                if info.itemID == itemID then n = n + (info.stackCount or 1) end
+            end
+        end
+        return n
     end,
     RequestLoadItemDataByID = function(itemID)
         H.itemRequests = H.itemRequests or {}

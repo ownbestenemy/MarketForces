@@ -117,6 +117,11 @@ function Tooltip:LinesFor(itemID, bound)
     if outsideText then
         lines[#lines + 1] = { "Outside price", outsideText }
     end
+    local crafting = MF.Crafting
+    local craftText = crafting and crafting:IsEnabled() and crafting:TooltipLine(itemID)
+    if craftText then
+        lines[#lines + 1] = { "Crafting cost", craftText }
+    end
     if self.db.global.advice then
         local broker = MF.Broker
         local ratio = broker and broker.db and broker.db.global.dealRatio or 0.7
