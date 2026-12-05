@@ -233,4 +233,7 @@ Razzle docks beside the profession window (`ProfessionsFrame`, else
 hooking `SchematicForm.Init`; the Craft tab's -1/+1/+5 buttons edit the
 list. At a vendor that sells something still short, and at the auction house
 when something short is listed, Razzle opens on the **List** tab
-(`/mf shoppopup`). Nothing is ever bought for you.
+(`/mf shoppopup`). Beside a vendor or the profession window Razzle opens as
+a small bar first (one line: what this vendor sells from your list, or your
+best earner) and the player clicks it to open the full window
+(`/mf startsmall`); at the AH he opens in full. Nothing is ever bought for you.

@@ -362,6 +362,7 @@ local function refreshIfShown()
     if not (Broker.frame and Broker.frame:IsShown()) then return end
     if Broker.tab == "Craft" then Broker:RefreshCraft() end
     if Broker.tab == "List" and Broker.RefreshList then Broker:RefreshList() end
+    Broker:RefreshMini()
 end
 Broker.MF_VENDOR_PRICES_UPDATED = refreshIfShown
 

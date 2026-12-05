@@ -86,6 +86,20 @@ check(frame and frame.shown and Broker.docked and Broker.dockedTo == "craft",
 check(Broker.tab == "Craft", "on the Craft tab")
 check(Broker.craftProfession == "Tailoring", "showing the open profession")
 check(#frame.tabs == 5 and frame.tabs[5].text == "List", "List tab exists")
+check(Broker.minimized and frame.mini.shown and not frame.pages.Craft.shown and not frame.tabs[1].shown
+    and not frame.speech.shown, "opens as the small bar first")
+check(H.plain(frame.miniText.text) == "Click me for costs and profit, boss.", "small bar line (got "
+    .. tostring(frame.miniText.text) .. ")")
+frame.mini:Click()
+check(not Broker.minimized and not frame.mini.shown and frame.pages.Craft.shown and frame.tabs[1].shown
+    and frame.speech.shown and Broker.tab == "Craft", "clicking the bar opens the Craft tab")
+frame.sizeButton:Click()
+check(Broker.minimized and frame.mini.shown and not frame.pages.Craft.shown, "the - button shrinks it again")
+frame.sizeButton:Click()
+check(not Broker.minimized and frame.pages.Craft.shown, "and + opens it")
+H.fire("TRADE_SKILL_SHOW")
+H.advance(1)
+check(not Broker.minimized and frame.pages.Craft.shown, "already open beside it: stays open")
 
 -- Picking a recipe in Blizzard's window picks it in Razzle's.
 ProfessionsFrame.CraftingPage.SchematicForm:Init({ recipeID = 100 })
@@ -177,6 +191,11 @@ H.npcName = "Krakk"
 H.merchant = { { 2320, 10 } }
 H.fire("MERCHANT_SHOW")
 check(frame.shown and Broker.dockedTo == "merchant" and Broker.tab == "List", "pops up beside the vendor")
+check(Broker.minimized and not frame.pages.List.shown, "as the small bar")
+check(H.plain(frame.miniText.text) == "This vendor sells 1 thing on your list, boss. Click me.",
+    "bar says what this vendor has (got " .. tostring(frame.miniText.text) .. ")")
+frame.mini:Click()
+check(not Broker.minimized and frame.pages.List.shown, "click opens the list")
 left, right = listRow(2320)
 check(left == "2 x Coarse Thread" and right == "here, 20c",
     "thread marked as sold here (got " .. tostring(right) .. ")")
@@ -222,6 +241,7 @@ frame:Hide()
 -- At the AH: the list opens when something short is listed there.
 H.openAuctionHouse()
 check(frame.shown and Broker.dockedTo == "ah" and Broker.tab == "List", "list opens at the AH")
+check(not Broker.minimized and frame.pages.List.shown, "in full at the AH")
 check(H.plain(frame.speech.text):find("^Shopping list's open, boss."), "Razzle mentions it")
 for i, row in ipairs(frame.listItemRows) do
     if row.itemID == 2589 then frame.listItemRows[i]:Click() end
@@ -251,5 +271,15 @@ check(H.chatHas("1 x Strange Dust: AH ~30c"), "with where to get things")
 frame.listClear:Click()
 check(next(Shopping.db.char.list) == nil, "clear empties the list")
 check(H.plain(frame.listRecipeLines[1].text) == "Nothing yet. Add crafts on the Craft tab.", "empty list")
+frame:Hide()
+
+-- /mf startsmall off: the profession window dock opens in full.
+H.slash("startsmall")
+H.fire("TRADE_SKILL_SHOW")
+H.advance(1)
+check(frame.shown and Broker.dockedTo == "craft" and not Broker.minimized and frame.pages.Craft.shown,
+    "startsmall off opens in full")
+H.fire("TRADE_SKILL_CLOSE")
+H.slash("startsmall")
 
 H.finish("shopping")

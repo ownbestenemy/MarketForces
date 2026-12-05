@@ -20,6 +20,7 @@ local Broker = MF:NewModule("Broker", {
     global = {
         dockAtAuctionHouse = true, -- open beside the AH window
         dockAtCraft = true,        -- open beside the profession window, on the Craft tab
+        startSmall = true,         -- beside a vendor or profession window, open as a small bar first
         dealRatio = 0.7,           -- a bargain is listed at or below 70% of market value
         minSavings = 100,          -- and saves at least this much per unit (1s), so junk stays off the board
         maxDeals = 8,
@@ -263,6 +264,7 @@ Broker.SELL_BAGS_WIDTH, Broker.SELL_LISTINGS_WIDTH, Broker.SELL_PRICING_WIDTH = 
 Broker.WIDTH = 360
 Broker.WIDE = 12 + Broker.SELL_BAGS_WIDTH + 12 + Broker.SELL_LISTINGS_WIDTH + 12 + Broker.SELL_PRICING_WIDTH + 12
 Broker.HEIGHT, Broker.TALL = 480, 640
+Broker.MINI_WIDTH, Broker.MINI_HEIGHT = 260, 76
 Broker.FLIP_ROWS = 6
 
 function Broker:CreateWindow()
@@ -288,6 +290,7 @@ function Broker:CreateWindow()
     portrait:SetSize(48, 48)
     portrait:SetPoint("TOPLEFT", 12, -32)
     portrait:SetTexture(self.PORTRAIT)
+    f.portrait = portrait
 
     f.speech = newText(f, "GameFontHighlight", 236)
     f.speech:SetPoint("TOPLEFT", portrait, "TOPRIGHT", 8, 0)
@@ -407,6 +410,26 @@ function Broker:CreateWindow()
     if self.BuildCraftPage then self:BuildCraftPage(f, f.pages.Craft) end
     if self.BuildListPage then self:BuildListPage(f, f.pages.List) end
 
+    -- Small bar: Razzle's icon and one line. Clicking anywhere on it opens
+    -- the full window. The button beside the close button switches between them.
+    f.mini = CreateFrame("Button", nil, f)
+    f.mini:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26)
+    f.mini:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 6)
+    f.mini:SetScript("OnClick", function() Broker:SetMinimized(false) end)
+    local miniIcon = f.mini:CreateTexture(nil, "ARTWORK")
+    miniIcon:SetSize(32, 32)
+    miniIcon:SetPoint("LEFT", f.mini, "LEFT", 4, 0)
+    miniIcon:SetTexture(self.PORTRAIT)
+    f.miniText = newText(f.mini, "GameFontHighlightSmall", self.MINI_WIDTH - 64)
+    f.miniText:SetPoint("LEFT", miniIcon, "RIGHT", 8, 0)
+    f.mini:Hide()
+
+    f.sizeButton = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.sizeButton:SetSize(22, 18)
+    f.sizeButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", -28, -2)
+    f.sizeButton:SetText("-")
+    f.sizeButton:SetScript("OnClick", function() Broker:SetMinimized(not Broker.minimized) end)
+
     self.frame = f
     self:ShowTab(self.tab or "Bargains")
     return f
@@ -420,6 +443,7 @@ function Broker:ShowTab(title)
     local f = self.frame
     if not (f and f.pages[title]) then return end
     self.tab = title
+    if self.minimized then return end -- opening the window shows it
     for i, name in ipairs(self.TABS) do
         if name == title then
             f.pages[name]:Show()
@@ -437,6 +461,44 @@ function Broker:ShowTab(title)
     if title == "Sell" and self.RefreshSell then self:RefreshSell() end
     if title == "Craft" and self.RefreshCraft then self:RefreshCraft() end
     if title == "List" and self.RefreshList then self:RefreshList() end
+end
+
+-- Small bar (on) or the full window (off). Opening it again shows the
+-- current tab at its full size.
+function Broker:SetMinimized(on)
+    local f = self.frame
+    if not f then return end
+    self.minimized = on and true or false
+    for _, region in ipairs({ f.portrait, f.speech }) do
+        if on then region:Hide() else region:Show() end
+    end
+    for i, name in ipairs(self.TABS) do
+        if on then
+            f.tabs[i]:Hide()
+            f.pages[name]:Hide()
+        else
+            f.tabs[i]:Show()
+        end
+    end
+    f.sizeButton:SetText(on and "+" or "-")
+    if on then
+        f.mini:Show()
+        f:SetWidth(self.MINI_WIDTH)
+        f:SetHeight(self.MINI_HEIGHT)
+        self:RefreshMini()
+    else
+        f.mini:Hide()
+        self:ShowTab(self.tab or "Bargains")
+    end
+end
+
+-- The small bar's line. BrokerShop knows what to say beside a vendor or the
+-- profession window.
+function Broker:RefreshMini()
+    local f = self.frame
+    if not (f and self.minimized) then return end
+    local line = self.MiniSays and self:MiniSays()
+    f.miniText:SetText(line or "Razzle's here, boss. Click me when you need me.")
 end
 
 -- Razzle's flip numbers for typed text, an item link or an item ID.
@@ -581,6 +643,7 @@ function Broker:Refresh(extra)
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
     if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
     if self.tab == "List" and self.RefreshList then self:RefreshList() end
+    self:RefreshMini()
 end
 
 -- Fills the board. Rows whose item names are still loading are skipped
@@ -657,12 +720,20 @@ end
 
 -- Beside another window: the auction house ("ah", the default), the
 -- profession window ("craft") or a vendor ("merchant").
+-- Beside a vendor or the profession window Razzle starts as the small bar
+-- (unless /mf startsmall is off, or he's already open there); at the
+-- auction house he opens in full.
 function Broker:Dock(window, where)
     local f = self:CreateWindow()
+    where = where or "ah"
+    local stay = f:IsShown() and self.docked and self.dockedTo == where
     self.docked = true
-    self.dockedTo = where or "ah"
+    self.dockedTo = where
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", window, "TOPRIGHT", 4, 0)
+    if not stay then
+        self:SetMinimized(where ~= "ah" and self.db.global.startSmall)
+    end
     self:Refresh()
     f:Show()
 end
@@ -682,6 +753,7 @@ function Broker:OpenFree()
     local f = self:CreateWindow()
     self.docked = false
     self.dockedTo = nil
+    self:SetMinimized(false)
     f:ClearAllPoints()
     local p = self.db.global.point
     if p then
@@ -801,6 +873,13 @@ function Broker:OnInitialize()
         MF:Print("Razzle", Broker.db.global.dockAtCraft and "will open beside your profession window"
             or "won't open with your profession window")
     end)
+    MF:RegisterSlashCommand("startsmall", "Toggle Razzle opening small beside vendors and profession windows",
+        function()
+            Broker.db.global.startSmall = not Broker.db.global.startSmall
+            MF:Print("Razzle", Broker.db.global.startSmall
+                and "will open as a small bar beside vendors and profession windows"
+                or "will open in full beside vendors and profession windows")
+        end)
     MF:RegisterSlashCommand("dock", "Toggle Razzle opening beside the auction house", function()
         Broker.db.global.dockAtAuctionHouse = not Broker.db.global.dockAtAuctionHouse
         MF:Print("Razzle", Broker.db.global.dockAtAuctionHouse and "will open beside the auction house"
@@ -831,6 +910,7 @@ function Broker:BAG_UPDATE_DELAYED()
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
     if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
     if self.tab == "List" and self.RefreshList then self:RefreshList() end
+    self:RefreshMini()
 end
 
 function Broker:OnDisable()
