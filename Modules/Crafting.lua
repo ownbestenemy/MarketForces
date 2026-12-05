@@ -149,11 +149,12 @@ function Crafting:LearnRecipes()
     local ok, ids = pcall(C_TradeSkillUI.GetAllRecipeIDs)
     if not (ok and type(ids) == "table") or #ids == 0 then return 0 end
     local profession = self.ProfessionName() or "Unknown"
-    local found, status = {}, {}
+    local found, status, confirmed = {}, {}, 0
     for _, recipeID in ipairs(ids) do
         found[recipeID], status[recipeID] = self.ReadRecipe(recipeID, profession)
+        if status[recipeID] ~= "unavailable" then confirmed = confirmed + 1 end
     end
-    if not next(found) then return 0 end -- not loaded yet: keep what we had
+    if confirmed == 0 then return 0 end -- nothing loaded yet: keep what we had
     local recipes, count = self.db.char.recipes, 0
     for recipeID, recipe in pairs(recipes) do
         if recipe.p == profession and (status[recipeID] == nil or status[recipeID] == "skip") then

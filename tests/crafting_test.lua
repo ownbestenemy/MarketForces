@@ -237,6 +237,21 @@ recipe(102, "Bolt of Linen Cloth", 2996, { slot(2589, 2) }, { learned = false })
 H.fire("TRADE_SKILL_LIST_UPDATE")
 H.advance(1)
 check(not Crafting.db.char.recipes[102], "bolt gone once the window says it's unlearned")
+
+-- A profession whose recipes are all confirmed unlearned empties out.
+H.profession = "Alchemy"
+H.recipes = {}
+recipe(300, "Elixir", 3000, { slot(2589, 1) })
+H.fire("TRADE_SKILL_SHOW")
+H.advance(1)
+check(Crafting.db.char.recipes[300], "alchemy recipe saved")
+H.recipes[300].info.learned = false
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+check(not Crafting.db.char.recipes[300], "dropped once the window says it's unlearned, even with nothing left")
+H.recipes[300] = nil
+H.profession = "Tailoring"
+H.recipes = { [100] = vestData }
 H.profession = "Cooking"
 H.recipes = {}
 recipe(200, "Spiced Wolf Meat", 2680, { slot(2589, 1) })
