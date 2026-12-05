@@ -254,7 +254,8 @@ local function newItemBox(parent, name, onEnter)
     return box
 end
 
-Broker.TABS = { "Bargains", "Flips", "Sell" }
+Broker.TABS = { "Bargains", "Flips", "Sell", "Craft" }
+Broker.TAB_WIDTH = 72
 -- The Sell tab's three columns need a wide, tall window:
 -- 12 + bags + 12 + listings + 12 + pricing + 12.
 Broker.SELL_BAGS_WIDTH, Broker.SELL_LISTINGS_WIDTH, Broker.SELL_PRICING_WIDTH = 236, 216, 300
@@ -294,7 +295,7 @@ function Broker:CreateWindow()
     f.tabs, f.pages = {}, {}
     for i, title in ipairs(self.TABS) do
         local tab = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-        tab:SetSize(90, 22)
+        tab:SetSize(Broker.TAB_WIDTH, 22)
         if i == 1 then
             tab:SetPoint("TOPLEFT", portrait, "BOTTOMLEFT", 0, -36)
         else
@@ -402,13 +403,17 @@ function Broker:CreateWindow()
     end
 
     if self.BuildSellPage then self:BuildSellPage(f, f.pages.Sell) end
+    if self.BuildCraftPage then self:BuildCraftPage(f, f.pages.Craft) end
 
     self.frame = f
     self:ShowTab(self.tab or "Bargains")
     return f
 end
 
--- Shows one page of the window: "Bargains", "Flips" or "Sell".
+-- Pages that need the wide, tall window.
+Broker.WIDE_TABS = { Sell = true, Craft = true }
+
+-- Shows one page of the window: "Bargains", "Flips", "Sell" or "Craft".
 function Broker:ShowTab(title)
     local f = self.frame
     if not (f and f.pages[title]) then return end
@@ -422,11 +427,13 @@ function Broker:ShowTab(title)
             f.tabs[i]:Enable()
         end
     end
-    f:SetWidth(title == "Sell" and self.WIDE or self.WIDTH)
-    f:SetHeight(title == "Sell" and self.TALL or self.HEIGHT)
-    f.speech:SetWidth((title == "Sell" and self.WIDE or self.WIDTH) - 84) -- beside the portrait
+    local wide = self.WIDE_TABS[title]
+    f:SetWidth(wide and self.WIDE or self.WIDTH)
+    f:SetHeight(wide and self.TALL or self.HEIGHT)
+    f.speech:SetWidth((wide and self.WIDE or self.WIDTH) - 84) -- beside the portrait
     if title == "Flips" then self:RefreshFlips() end
     if title == "Sell" and self.RefreshSell then self:RefreshSell() end
+    if title == "Craft" and self.RefreshCraft then self:RefreshCraft() end
 end
 
 -- Razzle's flip numbers for typed text, an item link or an item ID.
@@ -569,6 +576,7 @@ function Broker:Refresh(extra)
     if self.flipQuery then self:CheckFlip(self.flipQuery) end
     if self.tab == "Flips" then self:RefreshFlips() end
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
+    if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
 end
 
 -- Fills the board. Rows whose item names are still loading are skipped
@@ -732,7 +740,8 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
     local deal = self.waitingFor and self.waitingFor[itemID]
     local pick = self.tab == "Flips" and self.flipsWaitingFor and self.flipsWaitingFor[itemID]
     local bag = self.tab == "Sell" and self.sellWaitingFor and self.sellWaitingFor[itemID]
-    if not (deal or pick or bag) then return end
+    local craft = self.tab == "Craft" and self.craftWaitingFor and self.craftWaitingFor[itemID]
+    if not (deal or pick or bag or craft) then return end
     if self.namesPending or not (self.frame and self.frame:IsShown()) then return end
     self.namesPending = true
     C_Timer.After(0.2, function()
@@ -741,6 +750,7 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
             Broker:RefreshDeals()
             if Broker.tab == "Flips" then Broker:RefreshFlips() end
             if Broker.tab == "Sell" and Broker.RefreshSell then Broker:RefreshSell() end
+            if Broker.tab == "Craft" and Broker.RefreshCraft then Broker:RefreshCraft() end
         end
     end)
 end
@@ -786,6 +796,7 @@ function Broker:OnEnable()
     self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
     if self.RegisterSellEvents then self:RegisterSellEvents() end
+    if self.RegisterCraftMessages then self:RegisterCraftMessages() end
 end
 
 -- Your bags changed: redo the checked item (its advice counts your copies)
@@ -795,6 +806,7 @@ function Broker:BAG_UPDATE_DELAYED()
     if self.flipQuery then self:CheckFlip(self.flipQuery) end
     if self.tab == "Flips" and (self.flipList or "bags") == "bags" then self:RefreshFlips() end
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
+    if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
 end
 
 function Broker:OnDisable()

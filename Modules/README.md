@@ -12,6 +12,7 @@ the Core files and `Core\Core.lua`.
 | History | Built | Read auction mail into a ledger: what sold (and for how much), what you bought, what expired or was cancelled |
 | Outside | Built | Optional prices from TSM or Auctionator, read in game, for items Razzle hasn't scanned |
 | Flip | Built | Flip advice: which cheap listings to buy, the relist price and the profit after the cut |
+| Crafting | Built | Your known recipes (read from the profession window) and vendor prices (read from merchants): what each craft costs and what it brings |
 | Broker | Built | Razzle, the goblin broker of Razzle's Dazzles: the window, greetings and advice, built on the modules above |
 
 Scan uses `C_AuctionHouse.ReplicateItems()`, the client's full "get all"
@@ -205,3 +206,16 @@ Prices also reports a **trend** (average of the last 3 days against the 4 to
 from days of history, how steady they are, freshness and units listed. The
 tooltip's **Razzle's read** line shows both (`/mf read` toggles it).
 
+
+Crafting reads your learned recipes from Blizzard's profession window when
+you open it (`C_TradeSkillUI.GetAllRecipeIDs`, `GetRecipeInfo`,
+`GetRecipeSchematic`; required reagent slots only; linked, guild and NPC
+windows ignored) and saves them per character, and reads vendor prices from
+any merchant you open (unlimited stock, plain gold prices only). Each
+reagent is priced at the cheaper of its AH market value (or an Outside
+price) and its vendor price; the result is worth its market value after the
+5% cut or its vendor sell price, whichever is more (bind on pickup: vendor
+only). Copper is kept; a vendor bundle's fractional copper per unit rounds
+the craft's cost up. Razzle's **Craft** tab lists recipes by profit with a
+per-reagent breakdown, and tooltips of items you can make get a "Crafting
+cost" line (`/mf crafttip`). Razzle never crafts, buys or sells for you.

@@ -56,6 +56,13 @@ read_globals = {
     "GetInboxItemLink",
     "GetInboxNumItems",
     "UnitName",
+    "C_TradeSkillUI",
+    "C_MerchantFrame",
+    "GetItemCount",
+    "GetMerchantNumItems",
+    "GetMerchantItemInfo",
+    "GetMerchantItemID",
+    "GetMerchantItemLink",
 }
 
 files["tests/"] = {
@@ -68,5 +75,6 @@ files["tests/"] = {
         "UnitName", "TSM_API", "Auctionator", "AUCTION_SOLD_MAIL_SUBJECT", "AUCTION_WON_MAIL_SUBJECT",
         "AUCTION_EXPIRED_MAIL_SUBJECT", "AUCTION_REMOVED_MAIL_SUBJECT",
         "AUCTION_DURATION_ONE", "AUCTION_DURATION_TWO", "AUCTION_DURATION_THREE",
+        "C_TradeSkillUI", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemInfo", "GetMerchantItemID",
     },
 }

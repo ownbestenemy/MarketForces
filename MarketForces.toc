@@ -22,7 +22,9 @@ Modules\Post.lua
 Modules\History.lua
 Modules\Outside.lua
 Modules\Flip.lua
+Modules\Crafting.lua
 Modules\Broker.lua
 Modules\BrokerSell.lua
+Modules\BrokerCraft.lua
 
 Core\Core.lua

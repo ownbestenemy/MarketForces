@@ -12,7 +12,10 @@ Razzle's price check box and `/mf razzle` (anywhere in the world) show what
 things are worth. Put an item in the sell slot and Razzle fills in a price
 that sells (Razzle's pick: match the cheapest seller for cloth, ore and
 potions, 1c under for gear, never chasing a few lowball listings or going
-under 80% of market value); you click Post.
+under 80% of market value); you click Post. Razzle's **Craft** tab adds
+up what each recipe you know costs to make (reagents at the AH or a vendor,
+whichever is cheaper) against what the result sells for, so you can see
+which crafts make money.
 
 ## Design: Razzle's Dazzles
 
@@ -77,6 +80,8 @@ game with `/dump select(4, GetBuildInfo())` and update `## Interface:` in
 | `/mf advice` | Turn Razzle's buy / auction / vendor advice on tooltips on or off |
 | `/mf razzle` | Open or close Razzle's window anywhere |
 | `/mf flip <item>` | Is it worth buying the cheap ones and relisting? (name, link or ID) |
+| `/mf craft [name]` | Your best crafts by profit, or one recipe's breakdown |
+| `/mf crafttip` | Turn the crafting cost line on tooltips on or off |
 | `/mf dock` | Toggle Razzle opening beside the auction house |
 | `/mf status` | When this auction house was last scanned, and when the next scan is allowed |
 | `/mf modules` | List modules and whether each is on |
@@ -102,8 +107,10 @@ Modules/           feature modules (see Modules/README.md)
   Tooltip.lua      prices on item tooltips
   Post.lua         fills in sell prices by your pricing method (you click Post)
   Flip.lua         flip advice: what to buy cheap, what to relist at, profit
+  Crafting.lua     your known recipes and vendor prices: cost and profit per craft
   Broker.lua       Razzle's window: greetings, bargains, price checks, flips tab
   BrokerSell.lua   Razzle's Sell tab: bags, competing listings, your results
+  BrokerCraft.lua  Razzle's Craft tab: your recipes by profit, reagent breakdown
 tests/             offline tests against a fake WoW API (run.lua runs them all)
 ```
 
