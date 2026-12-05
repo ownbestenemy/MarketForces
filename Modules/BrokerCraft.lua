@@ -8,7 +8,9 @@
 --                  click it for the breakdown.
 --   Breakdown      each reagent, how many, and its price per craft with
 --                  where it's from (AH market value, a vendor's price, or
---                  an outside addon), the cost per craft, what the result
+--                  an outside addon), the cost per craft (when a vendor sells
+--                  a reagent cheaper: all from the AH vs AH + vendor, and
+--                  what the vendor saves), what the result
 --                  sells for (after the 5% AH cut, or to a vendor, whichever
 --                  pays more; bind on pickup items only to a vendor), the
 --                  profit or loss, and how many crafts your bags hold the
@@ -53,13 +55,26 @@ function Broker.CraftPartLine(part)
     local name = Broker.ItemLabel(part[1]) or Broker.ItemName(part[1])
     local left = part[2] .. " x " .. name
     if not part[3] then return left, GREY .. "no price|r" end
-    return left, Util.FormatMoney(math.ceil(part[5] - 1e-9)) .. " " .. GREY .. "(" .. part[4] .. ")|r"
+    local right = Util.FormatMoney(math.ceil(part[5] - 1e-9)) .. " " .. GREY .. "(" .. part[4]
+    -- Bought from a vendor: what the AH would charge for the same.
+    if part[4] == "vendor" and part[6] then right = right .. ", AH " .. Util.FormatMoney(part[6] * part[2]) end
+    return left, right .. ")|r"
 end
 
 -- The breakdown's summary lines for an evaluation.
 function Broker.CraftSummary(e)
     local lines = {}
-    if e.cost then
+    if e.cost and #e.vendorItems > 0 then
+        -- Some reagents are cheaper from a vendor: both totals side by side.
+        if e.ahCost then
+            lines[#lines + 1] = GOLD .. "All from the AH|r  " .. Util.FormatMoney(e.ahCost) .. " a craft"
+        else
+            lines[#lines + 1] = GOLD .. "All from the AH|r  " .. GREY .. "can't, "
+                .. Broker.ItemName(e.ahOnlyMissing[1]) .. " isn't listed|r"
+        end
+        lines[#lines + 1] = GOLD .. "AH + vendor|r  " .. Util.FormatMoney(e.cost) .. " a craft"
+            .. (e.vendorSaves and (", saves " .. Util.FormatMoney(e.vendorSaves)) or "")
+    elseif e.cost then
         lines[#lines + 1] = GOLD .. "Reagents|r  " .. Util.FormatMoney(e.cost) .. " a craft"
     else
         lines[#lines + 1] = GOLD .. "Reagents|r  at least " .. Util.FormatMoney(e.partial) .. ", "
@@ -87,6 +102,21 @@ function Broker.CraftSummary(e)
     return lines
 end
 
+-- Razzle's word on buying from a vendor, or "" when it saves nothing.
+function Broker.CraftVendorTip(e)
+    if not (e.vendorSaves and #e.vendorItems > 0) then return "" end
+    local names = {}
+    for i, itemID in ipairs(e.vendorItems) do
+        if i > 2 then
+            names[#names] = names[#names] .. " and the rest"
+            break
+        end
+        names[#names + 1] = Broker.ItemName(itemID)
+    end
+    return string.format(" %s from the AH, %s if you grab the %s from a vendor. Gotta get them from here"
+        .. " or out there, boss.", Util.FormatMoney(e.ahCost), Util.FormatMoney(e.cost), table.concat(names, " and "))
+end
+
 -- What Razzle says when you pick a recipe.
 function Broker.CraftSays(e)
     local name = e.recipe.n or "That"
@@ -101,12 +131,15 @@ function Broker.CraftSays(e)
         return string.format("%s costs %s to make. Nobody's priced the result yet, boss.", name,
             Util.FormatMoney(e.cost))
     end
+    local line
     if e.profit >= 0 then
-        return string.format("%s costs %s to make and brings %s. That's %s a craft, boss.", name,
+        line = string.format("%s costs %s to make and brings %s. That's %s a craft, boss.", name,
             Util.FormatMoney(e.cost), Util.FormatMoney(e.value), MF.Crafting.ProfitText(e.profit))
+    else
+        line = string.format("%s costs %s to make but only brings %s. You'd lose %s a craft.", name,
+            Util.FormatMoney(e.cost), Util.FormatMoney(e.value), Util.FormatMoney(-e.profit))
     end
-    return string.format("%s costs %s to make but only brings %s. You'd lose %s a craft.", name,
-        Util.FormatMoney(e.cost), Util.FormatMoney(e.value), Util.FormatMoney(-e.profit))
+    return line .. Broker.CraftVendorTip(e)
 end
 
 -- Frames -----------------------------------------------------------------------
@@ -179,12 +212,12 @@ function Broker:BuildCraftPage(f, page)
     for i = 1, self.CRAFT_PART_ROWS do
         local row, line = Broker.NewItemRow(detail, "Reagent", W2)
         row:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, i == 1 and -8 or -3)
-        line:SetWidth(W2 - 130)
-        f.craftPartLines[i], f.craftPartRows[i], f.craftPartPrices[i] = line, row, rightCell(row, 126)
+        line:SetWidth(W2 - 174)
+        f.craftPartLines[i], f.craftPartRows[i], f.craftPartPrices[i] = line, row, rightCell(row, 170)
         previous = row
     end
     f.craftSummary = {}
-    for i = 1, 6 do
+    for i = 1, 7 do
         local line = Broker.NewText(detail, "GameFontHighlightSmall", W2)
         line:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, i == 1 and -10 or -4)
         f.craftSummary[i], previous = line, line

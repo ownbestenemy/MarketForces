@@ -217,5 +217,6 @@ price) and its vendor price; the result is worth its market value after the
 5% cut or its vendor sell price, whichever is more (bind on pickup: vendor
 only). Copper is kept; a vendor bundle's fractional copper per unit rounds
 the craft's cost up. Razzle's **Craft** tab lists recipes by profit with a
-per-reagent breakdown, and tooltips of items you can make get a "Crafting
+per-reagent breakdown (when a vendor sells a reagent cheaper, it shows the
+all-AH total beside the AH + vendor total and what the vendor saves), and tooltips of items you can make get a "Crafting
 cost" line (`/mf crafttip`). Razzle never crafts, buys or sells for you.

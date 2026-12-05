@@ -117,6 +117,9 @@ check(vest.cost == 310, "vest costs 3 linen + 1 vendor thread = 3s 10c (got " ..
 check(vest.value == 1900 and vest.how == "AH", "vest brings 20s less the 5% cut")
 check(vest.profit == 1590, "vest profit 15s 90c, copper kept")
 check(vest.canMake == 4, "bags hold reagents for 4 vests")
+check(vest.ahCost == 350 and vest.vendorSaves == 40, "all from the AH 3s 50c; the vendor thread saves 40c")
+check(#vest.vendorItems == 1 and vest.vendorItems[1] == 2320, "thread is the vendor buy")
+check(Crafting:Evaluate(102).vendorSaves == nil and #Crafting:Evaluate(102).vendorItems == 0, "no vendor, no saving")
 
 local cloak = Crafting:Evaluate(101)
 check(cloak.bound and cloak.value == 30 and cloak.how == "vendor", "bound cloak only sells to a vendor")
@@ -274,11 +277,14 @@ check(H.plain(frame.craftMakes.text) == "Makes 1, Tailoring", "makes line")
 check(H.plain(frame.craftPartLines[1].text) == "3 x Linen Cloth"
     and H.plain(frame.craftPartPrices[1].text) == "3s (AH)",
     "linen reagent line (got " .. H.plain(frame.craftPartPrices[1].text) .. ")")
-check(H.plain(frame.craftPartPrices[2].text) == "10c (vendor)", "thread from the vendor")
-check(H.plain(frame.craftSummary[1].text) == "Reagents  3s 10c a craft", "cost line")
-check(H.plain(frame.craftSummary[2].text) == "Sells for  19s on the AH after the 5% cut", "sells line")
-check(H.plain(frame.craftSummary[3].text) == "Profit  +15s 90c a craft", "profit line")
-check(H.plain(frame.craftSummary[4].text) == "In your bags  reagents for 4 crafts", "bags line")
+check(H.plain(frame.craftPartPrices[2].text) == "10c (vendor, AH 50c)", "thread from the vendor, AH beside it")
+check(H.plain(frame.craftSummary[1].text) == "All from the AH  3s 50c a craft", "all-AH line")
+check(H.plain(frame.craftSummary[2].text) == "AH + vendor  3s 10c a craft, saves 40c", "AH + vendor line")
+check(H.plain(frame.craftSummary[3].text) == "Sells for  19s on the AH after the 5% cut", "sells line")
+check(H.plain(frame.craftSummary[4].text) == "Profit  +15s 90c a craft", "profit line")
+check(H.plain(frame.craftSummary[5].text) == "In your bags  reagents for 4 crafts", "bags line")
+check(H.plain(frame.speech.text):find("3s 50c from the AH, 3s 10c if you grab the Coarse Thread from a vendor. "
+    .. "Gotta get them from here or out there, boss.", 1, true), "Razzle says where to shop")
 check(H.plain(frame.speech.text):find("That's +15s 90c a craft", 1, true), "Razzle sums it up")
 
 -- Profession filter cycles All -> Cooking -> Tailoring -> All.
@@ -293,6 +299,6 @@ check(Broker.craftProfession == nil and frame.craftProfession.text == "All profe
 -- A vendor visit refreshes the tab.
 H.merchant = { { 2589, 50, 1 } }
 H.fire("MERCHANT_SHOW")
-check(H.plain(frame.craftPartPrices[1].text) == "1s 50c (vendor)", "cheaper vendor linen shows at once")
+check(H.plain(frame.craftPartPrices[1].text) == "1s 50c (vendor, AH 3s)", "cheaper vendor linen shows at once")
 
 H.finish("crafting")

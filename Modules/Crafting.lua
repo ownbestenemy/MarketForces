@@ -289,8 +289,12 @@ end
 
 -- The numbers for one saved recipe:
 --   parts = { { itemID, count, each, source, total }, ... }
---   cost  = reagents per craft (nil when a reagent has no price; partial
---           holds what is known), missing = reagents without a price
+--   cost  = reagents per craft at the cheaper of AH and vendor (nil when a
+--           reagent has no price; partial holds what is known), missing =
+--           reagents without a price
+--   ahCost = the same reagents all bought on the AH (nil when one has no
+--           AH price; ahOnlyMissing lists those), vendorItems = reagents a
+--           vendor sells cheaper, vendorSaves = ahCost - cost when positive
 --   made  = average units made, value = what they bring, how = where that
 --           price is from, bound = bind on pickup, loading = the result's
 --           item info isn't in yet (value unknown until it is)
@@ -300,12 +304,17 @@ function Crafting:Evaluate(recipeID, recipe)
     recipe = recipe or self.db.char.recipes[recipeID]
     if not recipe then return nil end
     local parts, partial, missing, canMake = {}, 0, 0, nil
+    local ahTotal, ahOnlyMissing, vendorItems = 0, {}, {}
     for i = 1, #recipe.r - 1, 2 do
         local itemID, count = recipe.r[i], recipe.r[i + 1]
         local each, source = self:ReagentPrice(itemID)
         local total = each and each * count
-        parts[#parts + 1] = { itemID, count, each, source, total }
+        local ah = auctionPrice(itemID)
+        local vendor = self:VendorBuyPrice(itemID)
+        parts[#parts + 1] = { itemID, count, each, source, total, ah, vendor }
         if total then partial = partial + total else missing = missing + 1 end
+        if ah then ahTotal = ahTotal + ah * count else ahOnlyMissing[#ahOnlyMissing + 1] = itemID end
+        if source == "vendor" then vendorItems[#vendorItems + 1] = itemID end
         local have = itemCount(itemID)
         if have then
             local crafts = math.floor(have / count)
@@ -316,6 +325,9 @@ function Crafting:Evaluate(recipeID, recipe)
     -- pay whole coppers, so the total rounds up.
     partial = math.ceil(partial - 1e-9)
     local cost = missing == 0 and partial or nil
+    -- The same reagents bought only on the AH, for comparison: nil when a
+    -- reagent has no AH price (vendor only, or never scanned).
+    local ahCost = #ahOnlyMissing == 0 and ahTotal or nil
     local made = (recipe.mn + recipe.mx) / 2
     local each, how, bound, loading = Crafting.OutputPrice(recipe.o)
     local value = each and math.floor(each * made)
@@ -326,6 +338,10 @@ function Crafting:Evaluate(recipeID, recipe)
         cost = cost,
         partial = partial,
         missing = missing,
+        ahCost = ahCost,
+        ahOnlyMissing = ahOnlyMissing,
+        vendorItems = vendorItems,
+        vendorSaves = (cost and ahCost and ahCost > cost) and (ahCost - cost) or nil,
         made = made,
         each = each,
         value = value,
@@ -416,6 +432,10 @@ function Crafting:PrintRecipe(e)
     for _, part in ipairs(e.parts) do
         local each = part[3] and (Util.FormatMoney(math.ceil(part[5] - 1e-9)) .. " (" .. part[4] .. ")") or "no price"
         MF:Print("  " .. part[2] .. " x " .. nameOf(part[1]) .. ": " .. each)
+    end
+    if #e.vendorItems > 0 then
+        MF:Print("  All from the AH: " .. (e.ahCost and Util.FormatMoney(e.ahCost) or "can't, some are vendor only")
+            .. (e.vendorSaves and (", vendor saves " .. Util.FormatMoney(e.vendorSaves)) or ""))
     end
     MF:Print("  Cost " .. (e.cost and Util.FormatMoney(e.cost) or "unknown") .. ", sells for "
         .. (e.value and (Util.FormatMoney(e.value) .. " (" .. e.how .. ")") or "unknown")
