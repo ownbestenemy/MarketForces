@@ -53,6 +53,16 @@ function Shopping.IsFarmable(itemID)
     return ok and classID == TRADEGOODS and FARMABLE[subclassID] == true
 end
 
+-- What a vendor charges for `units` of an item, in whole bundles (a vendor
+-- selling 5 for 1s still takes 1s for one), or nil when no vendor is known.
+function Shopping.VendorCost(itemID, units)
+    local crafting = MF.Crafting
+    local hit = crafting and crafting.db.global.vendor[itemID]
+    if not hit then return nil end
+    local bundle = math.max(1, hit[2] or 1)
+    return math.ceil(units / bundle) * hit[1]
+end
+
 -- List edits -------------------------------------------------------------------
 
 function Shopping:Add(recipeID, crafts)
@@ -147,7 +157,10 @@ function Shopping:Needs()
         if short > 0 then
             shortCount = shortCount + 1
             item.src = Shopping.Source(itemID)
-            if item.src.each then
+            if item.src.best == "vendor" then
+                item.cost = Shopping.VendorCost(itemID, short)
+                total = total + item.cost
+            elseif item.src.each then
                 item.cost = item.src.each * short
                 total = total + item.cost
             else
@@ -192,9 +205,9 @@ function Shopping.WhereText(item, sellsHere)
     if not src then return "" end
     local text
     if sellsHere and src.vendor then
-        text = "here, " .. Util.FormatMoney(math.ceil(src.vendor * item.short - 1e-9))
+        text = "here, " .. Util.FormatMoney(Shopping.VendorCost(item.itemID, item.short))
     elseif src.best == "vendor" then
-        text = "vendor " .. Util.FormatMoney(math.ceil(item.cost - 1e-9))
+        text = "vendor " .. Util.FormatMoney(item.cost)
             .. (src.vendorName and (" (" .. src.vendorName .. ")") or "")
     elseif src.best == "AH" then
         local label = src.ahLabel == "AH" and "AH" or src.ahLabel

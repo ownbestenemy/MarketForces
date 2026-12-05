@@ -190,6 +190,15 @@ for _, item in ipairs(needs.items) do byID[item.itemID] = item end
 check(byID[2320].src.best == "vendor" and H.plain(Shopping.WhereText(byID[2320])) == "vendor 20c (Krakk)",
     "away from the vendor it names Krakk")
 
+-- A vendor bundle: 5 dust for 1s. One short still costs the whole bundle.
+MF.Crafting.db.global.vendor[3000] = { 100, 5, H.now, "Krakk" }
+needs = Shopping:Needs()
+for _, item in ipairs(needs.items) do byID[item.itemID] = item end
+check(byID[3000].src.best == "vendor" and byID[3000].cost == 100, "one dust from a 5-for-1s bundle costs 1s")
+check(H.plain(Shopping.WhereText(byID[3000])) == "vendor 1s (Krakk)", "bundle price shown")
+check(Shopping.VendorCost(3000, 6) == 200, "six need two bundles")
+MF.Crafting.db.global.vendor[3000] = nil
+
 -- Bought the thread (by hand): it ticks off.
 H.bags = { [0] = { { itemID = 2589, stackCount = 4 }, { itemID = 2320, stackCount = 2 } } }
 Broker:OpenFree()
