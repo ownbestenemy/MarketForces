@@ -260,17 +260,24 @@ function Crafting:ReagentPrice(itemID)
 end
 
 -- What one crafted unit brings: each, how ("AH" after the cut, "vendor"
--- or an outside label), bound. nil when there's no price at all.
+-- or an outside label), bound, loading. Until the client has the item's
+-- info (vendor price, binding) the value is unknown: each is nil and
+-- loading is true, and the item is asked for (GET_ITEM_INFO_RECEIVED
+-- follows). nil each with loading false means there's no price at all.
 function Crafting.OutputPrice(itemID)
     local info = { getItemInfo(itemID) }
+    if not info[1] then
+        if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+        return nil, nil, false, true
+    end
     local vendor = tonumber(info[11]) or 0
     local bound = info[14] == BIND_ON_PICKUP
     local ah, label
     if not bound then ah, label = auctionPrice(itemID) end
     local net = ah and math.floor(ah * (1 - Crafting.AH_CUT))
-    if net and net >= vendor then return net, label, bound end
-    if vendor > 0 then return vendor, "vendor", bound end
-    return nil, nil, bound
+    if net and net >= vendor then return net, label, bound, false end
+    if vendor > 0 then return vendor, "vendor", bound, false end
+    return nil, nil, bound, false
 end
 
 -- Recipes ---------------------------------------------------------------------------------
@@ -280,7 +287,8 @@ end
 --   cost  = reagents per craft (nil when a reagent has no price; partial
 --           holds what is known), missing = reagents without a price
 --   made  = average units made, value = what they bring, how = where that
---           price is from, bound = bind on pickup
+--           price is from, bound = bind on pickup, loading = the result's
+--           item info isn't in yet (value unknown until it is)
 --   profit = value - cost (nil unless both are known)
 --   canMake = crafts your bags hold reagents for (nil if unknown)
 function Crafting:Evaluate(recipeID, recipe)
@@ -304,7 +312,7 @@ function Crafting:Evaluate(recipeID, recipe)
     partial = math.ceil(partial - 1e-9)
     local cost = missing == 0 and partial or nil
     local made = (recipe.mn + recipe.mx) / 2
-    local each, how, bound = Crafting.OutputPrice(recipe.o)
+    local each, how, bound, loading = Crafting.OutputPrice(recipe.o)
     local value = each and math.floor(each * made)
     return {
         recipeID = recipeID,
@@ -318,6 +326,7 @@ function Crafting:Evaluate(recipeID, recipe)
         value = value,
         how = how,
         bound = bound,
+        loading = loading,
         profit = (cost and value) and (value - cost) or nil,
         canMake = canMake,
     }

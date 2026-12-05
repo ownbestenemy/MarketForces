@@ -40,6 +40,8 @@ function Broker.CraftRow(e, label)
         right = MF.Crafting.ProfitText(e.profit)
     elseif not e.cost then
         right = GREY .. "no reagent price|r"
+    elseif e.loading then
+        right = GREY .. "looking it up...|r"
     else
         right = GREY .. "no sale price|r"
     end
@@ -68,6 +70,8 @@ function Broker.CraftSummary(e)
             or (e.how == "AH" and "on the AH after the 5% cut" or ("from " .. e.how .. " after the cut"))
         local made = e.made ~= 1 and (" for " .. e.made) or ""
         lines[#lines + 1] = GOLD .. "Sells for|r  " .. Util.FormatMoney(e.value) .. made .. " " .. how
+    elseif e.loading then
+        lines[#lines + 1] = GOLD .. "Sells for|r  looking the item up..."
     else
         lines[#lines + 1] = GOLD .. "Sells for|r  no price yet; scan the AH"
     end
@@ -88,6 +92,10 @@ function Broker.CraftSays(e)
     local name = e.recipe.n or "That"
     if not e.cost then
         return name .. "? I'm missing prices for some reagents. Scan the AH, or visit the vendor that sells them."
+    end
+    if e.loading then
+        return string.format("%s costs %s to make. Give me a moment to look up what it sells for.", name,
+            Util.FormatMoney(e.cost))
     end
     if not e.profit then
         return string.format("%s costs %s to make. Nobody's priced the result yet, boss.", name,

@@ -139,6 +139,27 @@ check(potion.cost == 34, "3c and a third plus 30c rounds up to 34c (got " .. tos
 check(potion.made == 2 and potion.value == 190, "two potions at 95c after the cut")
 check(potion.profit == 156, "potion profit")
 
+-- An output the client hasn't loaded yet: no value until its info (vendor
+-- price, binding) is in, even with an AH price saved.
+H.auctions[#H.auctions + 1] = { itemID = 7777, count = 1, buyout = 100 }
+H.slash("scan force")
+H.fire("REPLICATE_ITEM_LIST_UPDATE")
+H.runTimers()
+recipe(108, "Mystery Gloves", 7777, { slot(2589, 1) })
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+local gloves = Crafting:Evaluate(108)
+check(gloves.loading and gloves.value == nil and gloves.profit == nil, "unloaded output has no value yet")
+check(H.itemRequests and H.itemRequests[7777], "its info is asked for")
+H.itemNames[7777] = "Mystery Gloves"
+H.vendorPrices[7777] = 500
+gloves = Crafting:Evaluate(108)
+check(not gloves.loading and gloves.value == 500 and gloves.how == "vendor",
+    "once loaded, its vendor price beats the AH's 95c")
+H.recipes[108] = nil
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+
 local list = Crafting:Evaluations()
 check(list[1].recipeID == 100 and list[2].recipeID == 106 and list[3].recipeID == 101,
     "best profit first, losses after")
