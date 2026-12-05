@@ -197,6 +197,17 @@ for _, item in ipairs(needs.items) do byID[item.itemID] = item end
 check(byID[3000].src.best == "vendor" and byID[3000].cost == 100, "one dust from a 5-for-1s bundle costs 1s")
 check(H.plain(Shopping.WhereText(byID[3000])) == "vendor 1s (Krakk)", "bundle price shown")
 check(Shopping.VendorCost(3000, 6) == 200, "six need two bundles")
+-- With the AH selling dust at 30c, one is cheaper there than a 1s bundle;
+-- five are cheaper from the vendor.
+H.auctions = { { itemID = 3000, count = 10, buyout = 300 } }
+H.openAuctionHouse()
+H.slash("scan force")
+H.fire("REPLICATE_ITEM_LIST_UPDATE")
+H.runTimers()
+H.closeAuctionHouse()
+check(MF.Prices:GetPrice(3000) and MF.Prices:GetPrice(3000).market == 30, "dust 30c on the AH")
+check(Shopping.Source(3000, 1).best == "AH", "one dust: the AH's 30c beats a 1s bundle")
+check(Shopping.Source(3000, 5).best == "vendor", "five dust: the 1s bundle beats 1s 50c on the AH")
 MF.Crafting.db.global.vendor[3000] = nil
 
 -- Bought the thread (by hand): it ticks off.
@@ -236,7 +247,7 @@ check(Shopping:Crafts(100) == 1, "one vest off")
 H.clearChat()
 H.slash("shop")
 check(H.chatHas("Shopping for 1 x Brown Linen Vest, 1 x Copper Chain Belt"), "/mf shop prints the list")
-check(H.chatHas("1 x Strange Dust: farm it, baby!"), "with where to get things")
+check(H.chatHas("1 x Strange Dust: AH ~30c"), "with where to get things")
 frame.listClear:Click()
 check(next(Shopping.db.char.list) == nil, "clear empties the list")
 check(H.plain(frame.listRecipeLines[1].text) == "Nothing yet. Add crafts on the Craft tab.", "empty list")

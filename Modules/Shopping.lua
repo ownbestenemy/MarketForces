@@ -92,13 +92,14 @@ end
 
 -- The list worked out ----------------------------------------------------------
 
--- Where to get one item: a table
+-- Where to get `short` units of an item (default 1): a table
 --   best   = "vendor", "AH", "craft" or "farm"
 --   each   = price per unit for vendor/AH (vendor may be a fraction)
 --   vendorName = the vendor you saw it at, if known
 --   farm   = true when it's a gathered material (offered beside the AH)
 --   ahLabel = "AH" or the outside price's label
-function Shopping.Source(itemID)
+function Shopping.Source(itemID, short)
+    short = short or 1
     local crafting = MF.Crafting
     local vendor, ah, ahLabel
     if crafting then
@@ -110,7 +111,9 @@ function Shopping.Source(itemID)
         local hit = crafting.db.global.vendor[itemID]
         src.vendorName = hit and hit[4]
     end
-    if vendor and (not ah or vendor <= ah) then
+    -- Compare what this many actually cost: a vendor sells whole bundles.
+    local vendorCost = vendor and Shopping.VendorCost(itemID, short)
+    if vendorCost and (not ah or vendorCost <= ah * short) then
         src.best, src.each = "vendor", vendor
     elseif ah then
         src.best, src.each = "AH", ah
@@ -156,7 +159,7 @@ function Shopping:Needs()
         local item = { itemID = itemID, need = need, have = have, short = short }
         if short > 0 then
             shortCount = shortCount + 1
-            item.src = Shopping.Source(itemID)
+            item.src = Shopping.Source(itemID, short)
             if item.src.best == "vendor" then
                 item.cost = Shopping.VendorCost(itemID, short)
                 total = total + item.cost
