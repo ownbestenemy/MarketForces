@@ -264,7 +264,7 @@ check(Crafting.db.char.recipes[200] and Crafting.db.char.recipes[100], "another 
 
 -- Craft tab.
 local frame = MarketForcesRazzleFrame
-check(frame and #frame.tabs == 4 and frame.tabs[4].text == "Craft", "Craft tab exists")
+check(frame and #frame.tabs == 5 and frame.tabs[4].text == "Craft", "Craft tab exists")
 frame.tabs[4]:Click()
 check(Broker.tab == "Craft" and frame.pages.Craft.shown and not frame.pages.Sell.shown, "Craft tab opens")
 check(H.plain(frame.craftLines[1].text) == "Brown Linen Vest", "best craft first")

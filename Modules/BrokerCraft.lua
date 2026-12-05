@@ -227,6 +227,7 @@ function Broker:BuildCraftPage(f, page)
     hint:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 2, 0)
     hint:SetText("Open each profession once so Razzle knows your recipes, and visit reagent vendors so he "
         .. "knows their prices. Crafting is always your own click.")
+    if self.BuildCraftListButtons then self:BuildCraftListButtons(f, detail) end
 end
 
 function Broker:TurnCraftPage(delta)
@@ -321,6 +322,7 @@ function Broker:RefreshCraft()
 
     -- Breakdown of the picked recipe.
     for _, row in ipairs(f.craftPartRows) do row.itemID = nil end
+    if self.RefreshCraftListButtons then self:RefreshCraftListButtons() end
     if not selected then
         f.craftName:SetText(GREY .. "Pick a recipe|r")
         f.craftMakes:SetText("")
@@ -355,10 +357,17 @@ end
 -- Messages ---------------------------------------------------------------------
 
 local function refreshIfShown()
-    if Broker.tab == "Craft" and Broker.frame and Broker.frame:IsShown() then Broker:RefreshCraft() end
+    if not (Broker.frame and Broker.frame:IsShown()) then return end
+    if Broker.tab == "Craft" then Broker:RefreshCraft() end
+    if Broker.tab == "List" and Broker.RefreshList then Broker:RefreshList() end
 end
-Broker.MF_RECIPES_UPDATED = refreshIfShown
 Broker.MF_VENDOR_PRICES_UPDATED = refreshIfShown
+
+-- Docked at a profession window: show the recipes Razzle just read from it.
+function Broker:MF_RECIPES_UPDATED(_, profession)
+    if self.dockedTo == "craft" and profession then self.craftProfession = profession end
+    refreshIfShown()
+end
 
 function Broker:RegisterCraftMessages()
     self:RegisterMessage("MF_RECIPES_UPDATED")

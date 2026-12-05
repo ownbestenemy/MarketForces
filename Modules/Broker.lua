@@ -19,6 +19,7 @@ local Util = MF.Util
 local Broker = MF:NewModule("Broker", {
     global = {
         dockAtAuctionHouse = true, -- open beside the AH window
+        dockAtCraft = true,        -- open beside the profession window, on the Craft tab
         dealRatio = 0.7,           -- a bargain is listed at or below 70% of market value
         minSavings = 100,          -- and saves at least this much per unit (1s), so junk stays off the board
         maxDeals = 8,
@@ -254,12 +255,12 @@ local function newItemBox(parent, name, onEnter)
     return box
 end
 
-Broker.TABS = { "Bargains", "Flips", "Sell", "Craft" }
-Broker.TAB_WIDTH = 72
+Broker.TABS = { "Bargains", "Flips", "Sell", "Craft", "List" }
+Broker.TAB_WIDTH = 64
 -- The Sell tab's three columns need a wide, tall window:
 -- 12 + bags + 12 + listings + 12 + pricing + 12.
 Broker.SELL_BAGS_WIDTH, Broker.SELL_LISTINGS_WIDTH, Broker.SELL_PRICING_WIDTH = 236, 216, 300
-Broker.WIDTH = 320
+Broker.WIDTH = 360
 Broker.WIDE = 12 + Broker.SELL_BAGS_WIDTH + 12 + Broker.SELL_LISTINGS_WIDTH + 12 + Broker.SELL_PRICING_WIDTH + 12
 Broker.HEIGHT, Broker.TALL = 480, 640
 Broker.FLIP_ROWS = 6
@@ -404,6 +405,7 @@ function Broker:CreateWindow()
 
     if self.BuildSellPage then self:BuildSellPage(f, f.pages.Sell) end
     if self.BuildCraftPage then self:BuildCraftPage(f, f.pages.Craft) end
+    if self.BuildListPage then self:BuildListPage(f, f.pages.List) end
 
     self.frame = f
     self:ShowTab(self.tab or "Bargains")
@@ -413,7 +415,7 @@ end
 -- Pages that need the wide, tall window.
 Broker.WIDE_TABS = { Sell = true, Craft = true }
 
--- Shows one page of the window: "Bargains", "Flips", "Sell" or "Craft".
+-- Shows one page of the window: "Bargains", "Flips", "Sell", "Craft" or "List".
 function Broker:ShowTab(title)
     local f = self.frame
     if not (f and f.pages[title]) then return end
@@ -434,6 +436,7 @@ function Broker:ShowTab(title)
     if title == "Flips" then self:RefreshFlips() end
     if title == "Sell" and self.RefreshSell then self:RefreshSell() end
     if title == "Craft" and self.RefreshCraft then self:RefreshCraft() end
+    if title == "List" and self.RefreshList then self:RefreshList() end
 end
 
 -- Razzle's flip numbers for typed text, an item link or an item ID.
@@ -577,6 +580,7 @@ function Broker:Refresh(extra)
     if self.tab == "Flips" then self:RefreshFlips() end
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
     if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
+    if self.tab == "List" and self.RefreshList then self:RefreshList() end
 end
 
 -- Fills the board. Rows whose item names are still loading are skipped
@@ -651,20 +655,33 @@ function Broker:ShowDeal(itemID, price)
     return "I can't open that for you here. Search the auction house for " .. name .. "."
 end
 
--- Beside the auction house window.
-function Broker:Dock(window)
+-- Beside another window: the auction house ("ah", the default), the
+-- profession window ("craft") or a vendor ("merchant").
+function Broker:Dock(window, where)
     local f = self:CreateWindow()
     self.docked = true
+    self.dockedTo = where or "ah"
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", window, "TOPRIGHT", 4, 0)
     self:Refresh()
     f:Show()
 end
 
+-- Closes the window if it's docked beside that window ("ah", "craft" or
+-- "merchant"), which just closed.
+function Broker:Undock(where)
+    if self.docked and self.dockedTo == where and self.frame then
+        self.frame:Hide()
+        self.docked = false
+        self.dockedTo = nil
+    end
+end
+
 -- Free-standing, at the saved position.
 function Broker:OpenFree()
     local f = self:CreateWindow()
     self.docked = false
+    self.dockedTo = nil
     f:ClearAllPoints()
     local p = self.db.global.point
     if p then
@@ -698,7 +715,8 @@ function Broker:AUCTION_HOUSE_SHOW()
         if token ~= Broker.dockToken or not Broker.ahOpen or not Broker:IsEnabled() then return end
         local window = MF.Scan and MF.Scan.AuctionWindow and MF.Scan.AuctionWindow()
         if window then
-            Broker:Dock(window)
+            Broker:Dock(window, "ah")
+            if Broker.ShowListAtAuctionHouse then Broker:ShowListAtAuctionHouse() end
         elseif tries < 10 then
             tries = tries + 1
             C_Timer.After(0.1, dock)
@@ -711,10 +729,7 @@ function Broker:AUCTION_HOUSE_CLOSED()
     self.ahOpen = false
     self.sellLive = nil -- live listings only mean something while you're there
     self.dockToken = (self.dockToken or 0) + 1
-    if self.docked and self.frame then
-        self.frame:Hide()
-        self.docked = false
-    end
+    self:Undock("ah")
 end
 
 -- Post put a bag item up for sale: Razzle says what was set up (after,
@@ -741,7 +756,8 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
     local pick = self.tab == "Flips" and self.flipsWaitingFor and self.flipsWaitingFor[itemID]
     local bag = self.tab == "Sell" and self.sellWaitingFor and self.sellWaitingFor[itemID]
     local craft = self.tab == "Craft" and self.craftWaitingFor and self.craftWaitingFor[itemID]
-    if not (deal or pick or bag or craft) then return end
+    local list = self.tab == "List" and self.listWaitingFor and self.listWaitingFor[itemID]
+    if not (deal or pick or bag or craft or list) then return end
     if self.namesPending or not (self.frame and self.frame:IsShown()) then return end
     self.namesPending = true
     C_Timer.After(0.2, function()
@@ -751,6 +767,7 @@ function Broker:GET_ITEM_INFO_RECEIVED(_, itemID)
             if Broker.tab == "Flips" then Broker:RefreshFlips() end
             if Broker.tab == "Sell" and Broker.RefreshSell then Broker:RefreshSell() end
             if Broker.tab == "Craft" and Broker.RefreshCraft then Broker:RefreshCraft() end
+            if Broker.tab == "List" and Broker.RefreshList then Broker:RefreshList() end
         end
     end)
 end
@@ -779,6 +796,11 @@ function Broker:OnInitialize()
         end
         Broker:Toggle()
     end)
+    MF:RegisterSlashCommand("craftdock", "Toggle Razzle opening beside your profession window", function()
+        Broker.db.global.dockAtCraft = not Broker.db.global.dockAtCraft
+        MF:Print("Razzle", Broker.db.global.dockAtCraft and "will open beside your profession window"
+            or "won't open with your profession window")
+    end)
     MF:RegisterSlashCommand("dock", "Toggle Razzle opening beside the auction house", function()
         Broker.db.global.dockAtAuctionHouse = not Broker.db.global.dockAtAuctionHouse
         MF:Print("Razzle", Broker.db.global.dockAtAuctionHouse and "will open beside the auction house"
@@ -797,6 +819,7 @@ function Broker:OnEnable()
     self:RegisterEvent("BAG_UPDATE_DELAYED")
     if self.RegisterSellEvents then self:RegisterSellEvents() end
     if self.RegisterCraftMessages then self:RegisterCraftMessages() end
+    if self.RegisterShopEvents then self:RegisterShopEvents() end
 end
 
 -- Your bags changed: redo the checked item (its advice counts your copies)
@@ -807,6 +830,7 @@ function Broker:BAG_UPDATE_DELAYED()
     if self.tab == "Flips" and (self.flipList or "bags") == "bags" then self:RefreshFlips() end
     if self.tab == "Sell" and self.RefreshSell then self:RefreshSell() end
     if self.tab == "Craft" and self.RefreshCraft then self:RefreshCraft() end
+    if self.tab == "List" and self.RefreshList then self:RefreshList() end
 end
 
 function Broker:OnDisable()
@@ -816,4 +840,5 @@ function Broker:OnDisable()
     self.sellLive = nil
     if self.frame then self.frame:Hide() end
     self.docked = false
+    self.dockedTo = nil
 end
