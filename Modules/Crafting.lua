@@ -90,14 +90,21 @@ function Crafting.ProfessionName()
     return nil
 end
 
--- One recipe as saved, or nil when it makes no item (enchants) or the
--- client hasn't got its reagents.
+-- One recipe as saved, plus what the window said about it:
+--   recipe, "ok"      a learned recipe that makes an item
+--   nil, "skip"       confirmed not one of ours: unlearned, or it makes no
+--                     item (enchants)
+--   nil, "unavailable" the client hasn't loaded its info or reagents yet
 function Crafting.ReadRecipe(recipeID, profession)
     local T = C_TradeSkillUI
     local okInfo, info = pcall(T.GetRecipeInfo, recipeID)
-    if not (okInfo and type(info) == "table" and info.learned) then return nil end
+    if not (okInfo and type(info) == "table") then return nil, "unavailable" end
+    if info.learned == false then return nil, "skip" end
+    if not info.learned then return nil, "unavailable" end
     local ok, schematic = pcall(T.GetRecipeSchematic, recipeID, false)
-    if not (ok and type(schematic) == "table") then return nil end
+    if not (ok and type(schematic) == "table" and schematic.reagentSlotSchematics) then
+        return nil, "unavailable"
+    end
     local output = schematic.outputItemID
     if (not output or output == 0) and T.GetRecipeOutputItemData then
         local okOut, data = pcall(T.GetRecipeOutputItemData, recipeID)
@@ -105,10 +112,10 @@ function Crafting.ReadRecipe(recipeID, profession)
             output = data.itemID or (data.hyperlink and tonumber(data.hyperlink:match("item:(%d+)")))
         end
     end
-    if not output or output == 0 then return nil end
+    if not output or output == 0 then return nil, "skip" end
     local basic = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic
     local reagents = {}
-    for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
+    for _, slot in ipairs(schematic.reagentSlotSchematics) do
         local required = slot.required
         if required == nil then required = basic ~= nil and slot.reagentType == basic end
         local first = slot.reagents and slot.reagents[1]
@@ -117,7 +124,7 @@ function Crafting.ReadRecipe(recipeID, profession)
             reagents[#reagents + 1] = slot.quantityRequired or 1
         end
     end
-    if #reagents == 0 then return nil end
+    if #reagents == 0 then return nil, "unavailable" end
     local made = tonumber(schematic.quantityMin) or 1
     return {
         n = info.name or schematic.name,
@@ -126,25 +133,28 @@ function Crafting.ReadRecipe(recipeID, profession)
         mn = made,
         mx = math.max(made, tonumber(schematic.quantityMax) or made),
         r = reagents,
-    }
+    }, "ok"
 end
 
--- Reads every learned recipe in the open profession window. The
--- profession's old entries are replaced, so recipes you unlearn go too.
--- Returns how many recipes were saved.
+-- Reads every learned recipe in the open profession window. A saved
+-- recipe of this profession is dropped only when the window confirms it's
+-- gone (no longer listed, unlearned, or makes no item); one whose data
+-- simply hasn't loaded yet is kept. Returns how many recipes were saved.
 function Crafting:LearnRecipes()
     if not self.IsOwnTradeSkill() then return 0 end
     local ok, ids = pcall(C_TradeSkillUI.GetAllRecipeIDs)
     if not (ok and type(ids) == "table") or #ids == 0 then return 0 end
     local profession = self.ProfessionName() or "Unknown"
-    local found = {}
+    local found, status = {}, {}
     for _, recipeID in ipairs(ids) do
-        found[recipeID] = self.ReadRecipe(recipeID, profession)
+        found[recipeID], status[recipeID] = self.ReadRecipe(recipeID, profession)
     end
     if not next(found) then return 0 end -- not loaded yet: keep what we had
     local recipes, count = self.db.char.recipes, 0
     for recipeID, recipe in pairs(recipes) do
-        if recipe.p == profession and not found[recipeID] then recipes[recipeID] = nil end
+        if recipe.p == profession and (status[recipeID] == nil or status[recipeID] == "skip") then
+            recipes[recipeID] = nil
+        end
     end
     for recipeID, recipe in pairs(found) do
         recipes[recipeID] = recipe

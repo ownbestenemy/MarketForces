@@ -181,11 +181,27 @@ check(not Crafting.db.char.recipes[107], "linked profession ignored")
 H.tradeLinked = false
 H.recipes[107] = nil
 
+-- A recipe whose data hasn't loaded yet keeps its saved entry.
+local vestData = H.recipes[100]
+H.recipes[100] = { info = vestData.info, schematic = nil }
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+check(Crafting.db.char.recipes[100] and Crafting.db.char.recipes[101], "vest kept while its schematic loads")
+H.recipes[100] = { info = nil, schematic = vestData.schematic }
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+check(Crafting.db.char.recipes[100], "vest kept while its info loads")
+H.recipes[100] = vestData
+
 -- Unlearned recipes drop out of that profession only.
 H.recipes[101] = nil
 H.fire("TRADE_SKILL_LIST_UPDATE")
 H.advance(1)
-check(not Crafting.db.char.recipes[101] and Crafting.db.char.recipes[100], "cloak gone after it's unlearned")
+check(not Crafting.db.char.recipes[101] and Crafting.db.char.recipes[100], "cloak gone once it's no longer listed")
+recipe(102, "Bolt of Linen Cloth", 2996, { slot(2589, 2) }, { learned = false })
+H.fire("TRADE_SKILL_LIST_UPDATE")
+H.advance(1)
+check(not Crafting.db.char.recipes[102], "bolt gone once the window says it's unlearned")
 H.profession = "Cooking"
 H.recipes = {}
 recipe(200, "Spiced Wolf Meat", 2680, { slot(2589, 1) })
